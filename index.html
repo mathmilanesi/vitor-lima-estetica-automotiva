@@ -250,27 +250,145 @@
             carrinho: [],
             tempItem: null,
             config: {
-                carro: { pequeno: { label: 'Pequeno/Médio', mult: 1.0 }, grande: { label: 'SUV/Grande', mult: 1.2 } },
-                moto: { pequeno: { label: 'Pequena (Até 150cc)', mult: 1.0 }, media: { label: 'Média (150-300cc)', mult: 1.1 }, grande: { label: 'Grande (>300cc)', mult: 1.2 } }
+                carro: { 
+                    pequeno: { label: 'Pequenos', mult: 1.0 }, 
+                    medio: { label: 'Médios', mult: 1.0 }, // Alterado para separar pequeno e médio
+                    grande: { label: 'Grandes/SUV', mult: 1.4 } // Ajustado para refletir preços das imagens
+                },
+                moto: { 
+                    pequeno: { label: 'Pequenas', mult: 1.0 }, 
+                    medio: { label: 'Médias', mult: 1.17 }, // R$70 / R$60 = 1.1667
+                    grande: { label: 'Grandes', mult: 1.33 } // R$80 / R$60 = 1.3333
+                }
             },
             database: {
                 carro: [
-                    { id: 1, nome: 'Lavagem Start', desc: 'Limpeza externa completa, rodas e caixas. Aspiração interna básica.', base: 80 },
-                    { id: 2, nome: 'Lavagem Premium', desc: 'Start + Cera líquida, limpeza de forros e pretinho nos pneus.', base: 120 },
-                    { id: 3, nome: 'Polimento Técnico', desc: 'Correção de pintura nível 1 (remoção de riscos).', base: 350 },
-                    { id: 4, nome: 'Lavagem Motor', desc: 'Limpeza e desengorduramento do motor com vapor.', base: 60 }
+                    { 
+                        id: 1, 
+                        nome: 'Lavagem Start', 
+                        desc: 'Pré-lavagem, limpeza da pintura, plásticos, rodas e caixas de rodas, aplicação de pretinho e finalizador nas caixas de rodas, limpeza interna, aspiração, limpeza do painel e forros de portas com produto bactericida e lavagem dos tapetes, + aplicação de cera líquida com proteção de 30 dias.',
+                        base: 90 // Pequeno
+                    },
+                    { 
+                        id: 2, 
+                        nome: 'Lavagem Premium', 
+                        desc: 'Pré-lavagem, limpeza da pintura, plásticos, limpeza dos vãos de portas, rodas e caixas de rodas, aplicação de pretinho e finalizador nas caixas de rodas, aplicação de cera em pasta com proteção de 6 meses, revitalização dos plásticos externos, limpeza interna, aspiração + limpeza do painel e forros de portas com produto bactericida, aplicação de condicionador de plásticos internos e lavagem dos tapetes.',
+                        base: 140 // Pequeno/Médio
+                    }
                 ],
                 moto: [
-                    { id: 5, nome: 'Lavagem Start', desc: 'Limpeza externa, corrente, pinha e pneus. Lubrificação.', base: 50 },
-                    { id: 6, nome: 'Lavagem Premium', desc: 'Start + Desmontagem parcial, cera e verniz no motor.', base: 90 },
-                    { id: 7, nome: 'Polimento Escapamento', desc: 'Restauração de brilho em escapamentos.', base: 150 }
+                    { 
+                        id: 3, 
+                        nome: 'Lavagem Start', 
+                        desc: 'Pré-lavagem completa da moto, seguida de limpeza detalhada da pintura, plásticos, rodas, pneus e sistema de transmissão (coroa, corrente e pinha). Finalização com aplicação de pretinho nos pneus e verniz protetor no motor, garantindo brilho e proteção por até 3 meses.',
+                        base: 60 // Pequena
+                    },
+                    { 
+                        id: 4, 
+                        nome: 'Lavagem Premium', 
+                        desc: 'Pré-lavagem completa da moto, limpeza detalhada da pintura, plásticos, rodas, pneus e motor, incluindo kit de transmissão. Aplicação de verniz de motor com proteção de até 3 meses, pretinho nos pneus, revitalização dos plásticos e aplicação de cera com proteção de até 6 meses.',
+                        base: 100 // Pequena
+                    },
+                    { 
+                        id: 5, 
+                        nome: 'Lavagem Detalhada + Desmontagem', 
+                        desc: 'Desmontagem da moto (banco, carenagens laterais, kit transmissão, capa da corrente e tampa do pinha), pré lavagem completa, limpeza completa da pintura, plásticos, rodas e motor, aplicação das proteções em 100% da moto, verniz de motor, selante de pintura e revitalização dos plásticos.',
+                        base: 200 // Base para consulta
+                    }
+                ],
+                outros: [
+                    { 
+                        id: 6, 
+                        nome: 'Polimento de Pintura', 
+                        desc: 'Polimento técnico da pintura do veículo',
+                        base: 0 // Valor sob avaliação
+                    },
+                    { 
+                        id: 7, 
+                        nome: 'Higienização Interna', 
+                        desc: 'Limpeza profunda do interior do veículo',
+                        base: 0 // Valor sob avaliação
+                    },
+                    { 
+                        id: 8, 
+                        nome: 'Vitrificação de Pintura', 
+                        desc: 'Aplicação de vitrificação na pintura',
+                        base: 0 // Valor sob avaliação
+                    },
+                    { 
+                        id: 9, 
+                        nome: 'Cristalização de Pintura', 
+                        desc: 'Cristalização da pintura do veículo',
+                        base: 0 // Valor sob avaliação
+                    },
+                    { 
+                        id: 10, 
+                        nome: 'Aplicação de Selantes', 
+                        desc: 'Aplicação de selantes protetores',
+                        base: 0 // Valor sob avaliação
+                    },
+                    { 
+                        id: 11, 
+                        nome: 'Vitrificação de Plásticos', 
+                        desc: 'Vitrificação de partes plásticas',
+                        base: 0 // Valor sob avaliação
+                    },
+                    { 
+                        id: 12, 
+                        nome: 'Micropinturas e Pinturas', 
+                        desc: 'Serviços de pintura em geral',
+                        base: 0 // Valor sob avaliação
+                    },
+                    { 
+                        id: 13, 
+                        nome: 'Serviços de Funilaria', 
+                        desc: 'Reparos e serviços de funilaria',
+                        base: 0 // Valor sob avaliação
+                    }
                 ],
                 adicionais: [
-                    { id: 101, nome: 'Revitalização Plásticos', desc: 'Acabamento para plásticos envelhecidos.', preco: 40 },
-                    { id: 102, nome: 'Cristalização Pára-brisa', desc: 'Proteção hidrofóbica.', preco: 100 },
-                    { id: 103, nome: 'Encerramento (Cera)', desc: 'Proteção extra de brilho.', preco: 30 },
-                    { id: 104, nome: 'Limpeza de Couro', desc: 'Higienização e hidratação profunda.', preco: 150 },
-                    { id: 105, nome: 'Higienização Ar-Condicionado', desc: 'Limpeza de tubulação e bactericida.', preco: 80 }
+                    { 
+                        id: 101, 
+                        nome: 'Revitalização dos Plásticos (Externo)', 
+                        desc: 'Revitalize partes plásticas externas com uma camada protetora contra ressecamento, desbotamento e ação do sol',
+                        preco: 30
+                    },
+                    { 
+                        id: 102, 
+                        nome: 'Cristalização de Pára-brisa', 
+                        desc: 'Descontaminação do pára-brisa mais aplicação de produto cristalizador trazendo hidrorepelência e maior visibilidade nos dias de chuva com GARANTIA DE DURABILIDADE DE 6 MESES',
+                        preco: 100
+                    },
+                    { 
+                        id: 103, 
+                        nome: 'Descontaminação dos Vidros', 
+                        desc: 'Remoção da chuva ácida e manchas de todos os vidros',
+                        preco: 50
+                    },
+                    { 
+                        id: 104, 
+                        nome: 'Hidratação Plástico Interno', 
+                        desc: 'Revitalize partes plásticas internas com uma camada protetora contra ressecamento, desbotamento e ação do sol',
+                        preco: 20
+                    },
+                    { 
+                        id: 105, 
+                        nome: 'Revitalização dos Plásticos (Geral)', 
+                        desc: 'Revitalize partes plásticas com uma camada protetora contra ressecamento, desbotamento e ação do sol',
+                        preco: 20
+                    },
+                    { 
+                        id: 106, 
+                        nome: 'Encerramento', 
+                        desc: 'Protege a pintura contra sujeira e sol, mantendo o brilho por até 6 meses.',
+                        preco: 20
+                    },
+                    { 
+                        id: 107, 
+                        nome: 'Selante de Pintura', 
+                        desc: 'Protege a pintura contra sujeira e sol, mantendo o brilho por até 12 meses.',
+                        preco: 30
+                    }
                 ]
             }
         };
@@ -340,13 +458,42 @@
         // --- LÓGICA DE ESTADO ---
         function getPreco(itemDB, isPrincipal) {
             if (!isPrincipal) return itemDB.preco || 0;
-            const conf = state.config[state.tipo][state.tamanho];
+            
+            if (state.tipo === 'carro') {
+                if (itemDB.id === 1) { // Lavagem Start Carro
+                    if (state.tamanho === 'pequeno') return 90;
+                    if (state.tamanho === 'medio') return 100;
+                    if (state.tamanho === 'grande') return 140;
+                } else if (itemDB.id === 2) { // Lavagem Premium Carro
+                    if (state.tamanho === 'pequeno' || state.tamanho === 'medio') return 140;
+                    if (state.tamanho === 'grande') return 180;
+                }
+            } else if (state.tipo === 'moto') {
+                if (itemDB.id === 3) { // Lavagem Start Moto
+                    if (state.tamanho === 'pequeno') return 60;
+                    if (state.tamanho === 'medio') return 70;
+                    if (state.tamanho === 'grande') return 80;
+                } else if (itemDB.id === 4) { // Lavagem Premium Moto
+                    if (state.tamanho === 'pequeno') return 100;
+                    if (state.tamanho === 'medio') return 150;
+                    if (state.tamanho === 'grande') return 190;
+                } else if (itemDB.id === 5) { // Lavagem Detalhada Moto
+                    return 0; // "Consultar Valores"
+                }
+            } else if (state.tipo === 'outros') {
+                return 0; // "Valor sob avaliação"
+            }
+            
+            // Fallback para outros casos
+            const conf = state.config[state.tipo] && state.config[state.tipo][state.tamanho];
             return conf ? itemDB.base * conf.mult : itemDB.base;
         }
 
         function setTipo(tipo) {
             state.tipo = tipo;
-            state.tamanho = tipo === 'outros' ? null : 'pequeno';
+            if (tipo === 'carro') state.tamanho = 'pequeno';
+            else if (tipo === 'moto') state.tamanho = 'pequeno';
+            else state.tamanho = null;
             renderTipoButtons();
             renderTamanhoButtons();
             renderServicos();
@@ -368,15 +515,23 @@
             state.tempItem = {
                 ...itemDB,
                 isPrincipal: isPrincipal,
-                categoria: isPrincipal ? (state.tipo === 'carro' ? 'Carro' : 'Moto') : 'Adicional'
+                categoria: isPrincipal ? (state.tipo === 'carro' ? 'Carro' : state.tipo === 'moto' ? 'Moto' : 'Outros') : 'Adicional'
             };
 
             document.getElementById('modalAddTitulo').innerText = itemDB.nome;
+            document.getElementById('modalAddDesc').innerText = itemDB.desc.substring(0, 100) + (itemDB.desc.length > 100 ? '...' : '');
             document.getElementById('modalAddQtd').value = 1;
+            
             const precoBase = getPreco(itemDB, isPrincipal);
-            const valorFormatado = precoBase.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace('.', ',');
+            const valorFormatado = precoBase === 0 ? "Consultar" : precoBase.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace('.', ',');
             document.getElementById('modalAddValor').value = valorFormatado;
             document.getElementById('modalAddValorRaw').value = precoBase;
+            
+            // Se for "Consultar", permite edição livre
+            if (precoBase === 0) {
+                document.getElementById('modalAddValor').placeholder = "Digite o valor";
+                document.getElementById('modalAddValor').removeAttribute('readonly');
+            }
 
             document.getElementById('modalAdicionarRapido').classList.remove('hidden');
         }
@@ -396,7 +551,17 @@
         function confirmarAdicionar(e) {
             e.preventDefault();
             const qtd = parseInt(document.getElementById('modalAddQtd').value);
-            const preco = parseFloat(document.getElementById('modalAddValorRaw').value) || 0;
+            let preco = parseFloat(document.getElementById('modalAddValorRaw').value) || 0;
+            
+            // Se o preço for 0 (consultar), usa o valor digitado pelo usuário
+            if (preco === 0) {
+                const valorInput = document.getElementById('modalAddValor').value;
+                if (valorInput.toLowerCase() === 'consultar') {
+                    preco = 0;
+                } else {
+                    preco = parseFloat(valorInput.replace(/\./g, '').replace(',', '.')) || 0;
+                }
+            }
 
             const existente = state.carrinho.find(i => i.id === state.tempItem.id && i.precoUnit === preco);
             
@@ -409,7 +574,8 @@
                     precoUnit: preco,
                     qtd: qtd,
                     isCustom: false,
-                    categoria: state.tempItem.categoria
+                    categoria: state.tempItem.categoria,
+                    desc: state.tempItem.desc
                 });
             }
             fecharModalAdicionar();
@@ -483,14 +649,28 @@
 
             const div = document.createElement('div');
             div.className = "inline-flex bg-gray-100 p-1 rounded-xl";
-            const tamanhos = state.config[state.tipo];
-            Object.keys(tamanhos).forEach(key => {
+            
+            let tamanhos = [];
+            if (state.tipo === 'carro') {
+                tamanhos = [
+                    { key: 'pequeno', label: 'Pequenos' },
+                    { key: 'medio', label: 'Médios' },
+                    { key: 'grande', label: 'Grandes/SUV' }
+                ];
+            } else if (state.tipo === 'moto') {
+                tamanhos = [
+                    { key: 'pequeno', label: 'Pequenas' },
+                    { key: 'medio', label: 'Médias' },
+                    { key: 'grande', label: 'Grandes' }
+                ];
+            }
+            
+            tamanhos.forEach(t => {
                 const btn = document.createElement('button');
-                btn.onclick = () => setTamanho(key);
-                const label = tamanhos[key].label;
-                const isActive = state.tamanho === key;
+                btn.onclick = () => setTamanho(t.key);
+                const isActive = state.tamanho === t.key;
                 btn.className = `px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all ${isActive ? 'bg-white text-red-600 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`;
-                btn.innerText = label;
+                btn.innerText = t.label;
                 div.appendChild(btn);
             });
             container.appendChild(div);
@@ -499,35 +679,63 @@
         function renderServicos() {
             const container = document.getElementById('areaServicos');
             container.innerHTML = '';
-            if (state.database[state.tipo]) {
+            
+            if (state.tipo === 'outros') {
                 const section = document.createElement('div');
                 section.className = "fade-in";
-                section.innerHTML = `<h3 class="text-lg font-bold text-gray-800 mb-4 ml-1 border-l-4 border-red-500 pl-3">Serviços para ${state.tipo.charAt(0).toUpperCase() + state.tipo.slice(1)}</h3>`;
+                section.innerHTML = `<h3 class="text-lg font-bold text-gray-800 mb-4 ml-1 border-l-4 border-red-500 pl-3">Outros Serviços <span class="text-sm text-gray-500 font-normal">(Todos os serviços tem valores sob avaliação do veículo)</span></h3>`;
                 const grid = document.createElement('div');
                 grid.className = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4";
-                state.database[state.tipo].forEach(item => grid.appendChild(createCard(item, true)));
+                state.database.outros.forEach(item => grid.appendChild(createCard(item, true)));
                 section.appendChild(grid);
                 container.appendChild(section);
+            } else {
+                // Serviços principais
+                if (state.database[state.tipo]) {
+                    const section = document.createElement('div');
+                    section.className = "fade-in";
+                    section.innerHTML = `<h3 class="text-lg font-bold text-gray-800 mb-4 ml-1 border-l-4 border-red-500 pl-3">Serviços para ${state.tipo.charAt(0).toUpperCase() + state.tipo.slice(1)}</h3>`;
+                    const grid = document.createElement('div');
+                    grid.className = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4";
+                    state.database[state.tipo].forEach(item => grid.appendChild(createCard(item, true)));
+                    section.appendChild(grid);
+                    container.appendChild(section);
+                }
+                
+                // Serviços adicionais
+                const secAdd = document.createElement('div');
+                secAdd.className = "fade-in";
+                secAdd.innerHTML = `<h3 class="text-lg font-bold text-gray-800 mb-4 ml-1 border-l-4 border-red-500 pl-3">Serviços Adicionais</h3>`;
+                const gridAdd = document.createElement('div');
+                gridAdd.className = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4";
+                state.database.adicionais.forEach(item => gridAdd.appendChild(createCard(item, false)));
+                secAdd.appendChild(gridAdd);
+                container.appendChild(secAdd);
             }
-            const secAdd = document.createElement('div');
-            secAdd.className = "fade-in";
-            secAdd.innerHTML = `<h3 class="text-lg font-bold text-gray-800 mb-4 ml-1 border-l-4 border-red-500 pl-3">Serviços Adicionais</h3>`;
-            const gridAdd = document.createElement('div');
-            gridAdd.className = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4";
-            state.database.adicionais.forEach(item => gridAdd.appendChild(createCard(item, false)));
-            secAdd.appendChild(gridAdd);
-            container.appendChild(secAdd);
         }
 
         function createCard(item, isPrincipal) {
             const div = document.createElement('div');
             div.className = "service-card bg-white p-4 rounded-2xl border border-gray-100 shadow-sm flex flex-col h-full relative";
             const preco = getPreco(item, isPrincipal);
+            
+            let precoText = '';
+            if (preco === 0 && (state.tipo === 'outros' || item.id === 5)) {
+                precoText = '<span class="font-bold text-lg text-blue-600">Consultar</span>';
+            } else {
+                precoText = `<span class="font-bold text-lg text-red-600">${formatMoney(preco)}</span>`;
+            }
+            
             div.innerHTML = `
-                <div class="flex-1 mb-4"><h4 class="font-bold text-gray-800 text-lg leading-tight mb-2">${item.nome}</h4><p class="text-gray-500 text-sm leading-relaxed">${item.desc}</p></div>
+                <div class="flex-1 mb-4">
+                    <h4 class="font-bold text-gray-800 text-lg leading-tight mb-2">${item.nome}</h4>
+                    <p class="text-gray-500 text-sm leading-relaxed">${item.desc}</p>
+                </div>
                 <div class="flex items-center justify-between mt-auto pt-4 border-t border-gray-50">
-                    <span class="font-bold text-lg text-red-600">${formatMoney(preco)}</span>
-                    <button id="btn-${item.id}" class="w-10 h-10 sm:w-auto sm:h-auto sm:px-4 bg-red-50 text-red-600 rounded-xl hover:bg-red-600 hover:text-white transition-colors font-bold text-sm flex items-center justify-center btn-action"><i class="fas fa-plus"></i><span class="hidden sm:inline ml-2">Add</span></button>
+                    ${precoText}
+                    <button id="btn-${item.id}" class="w-10 h-10 sm:w-auto sm:h-auto sm:px-4 bg-red-50 text-red-600 rounded-xl hover:bg-red-600 hover:text-white transition-colors font-bold text-sm flex items-center justify-center btn-action">
+                        <i class="fas fa-plus"></i><span class="hidden sm:inline ml-2">Add</span>
+                    </button>
                 </div>
             `;
             div.querySelector(`#btn-${item.id}`).onclick = () => abrirModalAdicionar(item.id, isPrincipal);
@@ -558,7 +766,11 @@
                     div.className = "bg-white p-4 rounded-2xl border border-gray-100 shadow-sm mb-3 flex flex-col pop-in";
                     div.innerHTML = `
                         <div class="flex justify-between items-start mb-2">
-                            <div class="flex-1 pr-2"><h4 class="font-bold text-gray-800 leading-tight">${item.nome}</h4><p class="text-xs text-gray-400 mt-1">${item.categoria}</p></div>
+                            <div class="flex-1 pr-2">
+                                <h4 class="font-bold text-gray-800 leading-tight">${item.nome}</h4>
+                                <p class="text-xs text-gray-400 mt-1">${item.categoria}</p>
+                                ${item.desc ? `<p class="text-xs text-gray-500 mt-1 truncate">${item.desc.substring(0, 60)}${item.desc.length > 60 ? '...' : ''}</p>` : ''}
+                            </div>
                             <button onclick="state.carrinho.splice(${index}, 1); renderCarrinho()" class="text-gray-300 hover:text-red-500 p-1"><i class="fas fa-trash"></i></button>
                         </div>
                         <div class="flex justify-between items-center mt-2">
@@ -567,7 +779,7 @@
                                 <span class="mx-3 font-bold text-gray-800 w-4 text-center">${item.qtd}</span>
                                 <button onclick="mudarQtd(${index}, 1)" class="w-8 h-8 rounded-md bg-red-50 text-red-600 hover:bg-red-100 font-bold flex items-center justify-center">+</button>
                             </div>
-                            <span class="font-bold text-gray-900">${formatMoney(item.precoUnit * item.qtd)}</span>
+                            <span class="font-bold text-gray-900">${item.precoUnit === 0 ? 'Consultar' : formatMoney(item.precoUnit * item.qtd)}</span>
                         </div>
                     `;
                     container.appendChild(div);
@@ -597,7 +809,10 @@
         }
 
         // --- UTILS ---
-        function formatMoney(val) { return val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+        function formatMoney(val) { 
+            if (val === 0) return "R$ 0,00";
+            return val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); 
+        }
         
         function showToast(msg, type = 'success') {
             const container = document.getElementById('toastContainer');
@@ -811,41 +1026,53 @@
                 doc.text(nomeSplit, margin + 17, y + 1);
                 const linhaExtra = nomeSplit.length > 1 ? (nomeSplit.length - 1) * 5 : 0;
 
-                doc.text(formatMoney(item.precoUnit), margin + 125 + 15, y + 1, { align: 'center' });
-                doc.text(formatMoney(item.precoUnit * item.qtd), pageW - margin - 10, y + 1, { align: 'right' });
+                const valorUnit = item.precoUnit === 0 ? "Consultar" : formatMoney(item.precoUnit);
+                doc.text(valorUnit, margin + 125 + 15, y + 1, { align: 'center' });
+                
+                const valorTotal = item.precoUnit === 0 ? "Consultar" : formatMoney(item.precoUnit * item.qtd);
+                doc.text(valorTotal, pageW - margin - 10, y + 1, { align: 'right' });
                 
                 y += 8 + linhaExtra;
             });
 
             y += 10;
 
-            // --- TOTAIS ---
-            doc.setDrawColor(...corSecundaria);
-            doc.setLineWidth(0.2);
-            doc.line(margin, y, pageW - margin, y);
-            y += 10;
+            // --- TOTAIS --- (apenas se não houver itens "Consultar")
+            const temConsultar = dados.carrinho.some(item => item.precoUnit === 0);
+            
+            if (!temConsultar) {
+                doc.setDrawColor(...corSecundaria);
+                doc.setLineWidth(0.2);
+                doc.line(margin, y, pageW - margin, y);
+                y += 10;
 
-            doc.setFillColor(248, 250, 252);
-            doc.roundedRect(margin, y, pageW - (margin * 2), 25, 2, 2, 'F');
+                doc.setFillColor(248, 250, 252);
+                doc.roundedRect(margin, y, pageW - (margin * 2), 25, 2, 2, 'F');
 
-            doc.setFontSize(10);
-            doc.setTextColor(...corSecundaria);
-            doc.text("Subtotal", margin + 10, y + 10);
-            doc.setFont("helvetica", "bold");
-            doc.text(formatMoney(dados.subtotal), pageW - margin - 10, y + 10, { align: 'right' });
+                doc.setFontSize(10);
+                doc.setTextColor(...corSecundaria);
+                doc.text("Subtotal", margin + 10, y + 10);
+                doc.setFont("helvetica", "bold");
+                doc.text(formatMoney(dados.subtotal), pageW - margin - 10, y + 10, { align: 'right' });
 
-            doc.setFont("helvetica", "normal");
-            doc.text("Desconto", margin + 10, y + 18);
-            doc.setTextColor(...corPrimaria);
-            doc.text(`- ${formatMoney(dados.desconto)}`, pageW - margin - 10, y + 18, { align: 'right' });
+                doc.setFont("helvetica", "normal");
+                doc.text("Desconto", margin + 10, y + 18);
+                doc.setTextColor(...corPrimaria);
+                doc.text(`- ${formatMoney(dados.desconto)}`, pageW - margin - 10, y + 18, { align: 'right' });
 
-            doc.setFont("helvetica", "bold");
-            doc.setFontSize(12);
-            doc.setTextColor(...corTexto);
-            doc.text("TOTAL:", margin + 10, y + 26);
-            doc.setTextColor(...corPrimaria);
-            doc.setFontSize(16);
-            doc.text(formatMoney(dados.total), pageW - margin - 10, y + 26, { align: 'right' });
+                doc.setFont("helvetica", "bold");
+                doc.setFontSize(12);
+                doc.setTextColor(...corTexto);
+                doc.text("TOTAL:", margin + 10, y + 26);
+                doc.setTextColor(...corPrimaria);
+                doc.setFontSize(16);
+                doc.text(formatMoney(dados.total), pageW - margin - 10, y + 26, { align: 'right' });
+            } else {
+                doc.setTextColor(...corSecundaria);
+                doc.setFontSize(10);
+                doc.text("* Alguns serviços possuem valor a ser consultado", margin, y + 10);
+                y += 20;
+            }
 
             // RODAPÉ
             doc.setFontSize(8);
