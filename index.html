@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Gerador de Nota - Vitor Lima Estética Automotiva</title>
+    
+    <!-- Bibliotecas Externas -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Fonte Google -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        /* Configurações Globais */
+        body {
+            font-family: 'Poppins', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            background-color: #f8fafc;
+        }
+
+        /* Scrollbar Personalizada */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #dc2626; border-radius: 10px; }
+
+        /* Animações */
+        .slide-in-right { animation: slideInRight 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+        .fade-in { animation: fadeIn 0.3s ease-out; }
+        .pop-in { animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .pulse-badge { animation: pulseRed 0.4s ease-in-out; }
+
+        @keyframes slideInRight { from { transform: translateX(100%); } to { transform: translateX(0); } }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes popIn { 0% { transform: scale(0.9); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+        @keyframes pulseRed { 0% { transform: scale(1); } 50% { transform: scale(1.2); } 100% { transform: scale(1); } }
+
+        /* Classes de Estilo */
+        .bg-primary-gradient { background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%); }
+        
+        .service-card { transition: all 0.2s ease; border: 1px solid transparent; }
+        .service-card:active { transform: scale(0.98); }
+        .btn-action { transition: all 0.2s ease; }
+        .btn-action:active { transform: scale(0.95); }
+
+        /* Header Fixo */
+        .sticky-header {
+            position: sticky; top: 0; z-index: 40;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid #e2e8f0;
+            padding-top: env(safe-area-inset-top);
+        }
+
+        /* Sidebar Mobile */
+        @media (max-width: 640px) {
+            .sidebar-carrinho { width: 100% !important; border-radius: 0 !important; }
+        }
+        .no-select { user-select: none; -webkit-user-select: none; }
+        
+        /* Input uppercase */
+        .uppercase-input {
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+<body class="text-gray-800 pb-20 sm:pb-8">
+
+    <!-- Toast de Notificação -->
+    <div id="toastContainer" class="fixed top-20 right-0 left-0 z-50 flex flex-col items-center pointer-events-none px-4 space-y-2"></div>
+
+    <!-- Modal de Sucesso -->
+    <div id="modalSucesso" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 hidden opacity-0 transition-opacity duration-300">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 text-center transform scale-95 transition-transform duration-300" id="modalSucessoContent">
+            <div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i class="fas fa-check text-4xl text-green-600"></i>
+            </div>
+            <h3 class="text-2xl font-bold text-gray-800 mb-2">Sucesso!</h3>
+            <p class="text-gray-600 mb-6">Sua nota de serviço foi gerada e baixada.</p>
+            <button onclick="fecharModalSucesso()" class="w-full bg-primary-gradient text-white font-bold py-3 rounded-xl hover:opacity-90 btn-action">
+                Continuar
+            </button>
+        </div>
+    </div>
+
+    <!-- Overlay do Carrinho -->
+    <div id="overlayCarrinho" class="fixed inset-0 bg-black/60 z-40 hidden transition-opacity duration-300 opacity-0" onclick="toggleCarrinho(false)"></div>
+
+    <!-- Sidebar do Carrinho -->
+    <div id="carrinhoSidebar" class="sidebar-carrinho fixed top-0 right-0 h-full w-full sm:w-[400px] bg-white shadow-2xl z-50 transform translate-x-full transition-transform duration-300 ease-out flex flex-col">
+        <!-- Header -->
+        <div class="bg-primary-gradient p-6 rounded-b-3xl shadow-lg flex-shrink-0">
+            <div class="flex justify-between items-center text-white mb-6">
+                <h2 class="text-xl font-bold flex items-center"><i class="fas fa-shopping-bag mr-3"></i> Seu Pedido</h2>
+                <button onclick="toggleCarrinho(false)" class="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center hover:bg-white/30"><i class="fas fa-times text-xl"></i></button>
+            </div>
+            <div class="flex justify-between items-end text-white/90">
+                <div><p class="text-xs uppercase tracking-wider opacity-80">Total Itens</p><p class="text-3xl font-bold" id="carrinhoCountBadge">0</p></div>
+                <div class="text-right"><p class="text-xs uppercase tracking-wider opacity-80">Subtotal</p><p class="text-2xl font-bold" id="carrinhoTotalHeader">R$ 0,00</p></div>
+            </div>
+        </div>
+
+        <!-- Lista (Scrollable) -->
+        <div class="flex-1 overflow-y-auto p-4 sm:p-6" id="listaItensCarrinho">
+            <div id="carrinhoVazioState" class="flex flex-col items-center justify-center h-full text-gray-400 py-10">
+                <i class="fas fa-shopping-basket text-6xl mb-4 text-gray-200"></i>
+                <p class="font-medium text-lg">Carrinho vazio</p>
+            </div>
+        </div>
+
+        <!-- Footer (Ações) -->
+        <div class="p-4 sm:p-6 bg-gray-50 border-t border-gray-200 flex-shrink-0 space-y-4">
+            <div class="flex items-center justify-between bg-white p-3 rounded-xl border border-gray-200">
+                <span class="text-gray-600 text-sm font-medium">Desconto (R$)</span>
+                <input type="number" id="inputDesconto" value="0" min="0" step="1" class="w-24 text-right font-bold text-gray-800 focus:outline-none focus:text-red-600" onchange="renderCarrinho()">
+            </div>
+            <div class="space-y-2">
+                <div class="flex justify-between text-sm text-gray-600"><span>Subtotal</span><span id="labelSubtotal">R$ 0,00</span></div>
+                <div class="flex justify-between text-xl font-bold text-gray-900"><span>Total Final</span><span class="text-red-600" id="labelTotalFinal">R$ 0,00</span></div>
+            </div>
+            <div class="grid grid-cols-4 gap-3">
+                <button onclick="limparCarrinho()" class="col-span-1 bg-white border border-red-200 text-red-500 hover:bg-red-50 font-bold py-3 rounded-xl flex items-center justify-center"><i class="fas fa-trash-alt"></i></button>
+                <button onclick="gerarPDF()" class="col-span-3 bg-primary-gradient text-white font-bold py-3 rounded-xl shadow-lg hover:shadow-xl btn-action flex items-center justify-center"><i class="fas fa-file-pdf mr-2"></i> Gerar Nota</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Adição Rápida -->
+    <div id="modalAdicionarRapido" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="fecharModalAdicionar()"></div>
+        <div class="absolute bottom-0 sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 w-full sm:w-full sm:max-w-sm bg-white rounded-t-3xl sm:rounded-2xl p-6 animate-slide-in-right sm:animate-fade-in">
+            <div class="w-12 h-1.5 bg-gray-200 rounded-full mx-auto mb-6 sm:hidden"></div>
+            <h3 class="text-2xl font-bold text-gray-800 mb-1" id="modalAddTitulo">Adicionar</h3>
+            <p class="text-gray-500 text-sm mb-6" id="modalAddDesc">Confirme os detalhes antes de adicionar.</p>
+            
+            <form onsubmit="confirmarAdicionar(event)" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Quantidade</label>
+                    <div class="flex items-center bg-gray-50 rounded-xl p-1 border border-gray-200">
+                        <button type="button" onclick="ajustarQtdModal(-1)" class="w-10 h-10 rounded-lg bg-white shadow-sm text-gray-600 font-bold flex items-center justify-center hover:bg-red-50 hover:text-red-600"><i class="fas fa-minus"></i></button>
+                        <input type="number" id="modalAddQtd" value="1" min="1" class="w-full text-center bg-transparent font-bold text-gray-900 focus:outline-none text-lg" readonly>
+                        <button type="button" onclick="ajustarQtdModal(1)" class="w-10 h-10 rounded-lg bg-white shadow-sm text-gray-600 font-bold flex items-center justify-center hover:bg-red-50 hover:text-red-600"><i class="fas fa-plus"></i></button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Valor Unitário</label>
+                    <div class="relative">
+                        <span class="absolute left-4 top-3.5 text-gray-500 font-medium">R$</span>
+                        <input type="text" id="modalAddValor" 
+                            class="w-full p-3 pl-10 bg-gray-50 border border-gray-200 rounded-xl font-bold text-gray-900 text-lg focus:ring-2 focus:ring-red-500 focus:bg-white outline-none" 
+                            placeholder="0,00" 
+                            oninput="mascaraMoeda(this)" 
+                            required>
+                        <p class="text-xs text-gray-400 mt-1 ml-1">Clique para editar o valor padrão</p>
+                    </div>
+                    <input type="hidden" id="modalAddValorRaw">
+                </div>
+
+                <div class="flex gap-3 pt-2">
+                    <button type="button" onclick="fecharModalAdicionar()" class="flex-1 py-3 rounded-xl bg-gray-100 font-bold hover:bg-gray-200 text-gray-700">Cancelar</button>
+                    <button type="submit" class="flex-1 py-3 rounded-xl bg-primary-gradient text-white font-bold shadow-md">Adicionar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Personalizado -->
+    <div id="modalPersonalizado" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="fecharModalPersonalizado()"></div>
+        <div class="absolute bottom-0 sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 w-full sm:w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-2xl p-6 animate-slide-in-right sm:animate-fade-in">
+            <div class="w-12 h-1.5 bg-gray-200 rounded-full mx-auto mb-6 sm:hidden"></div>
+            <h3 class="text-2xl font-bold text-gray-800 mb-1">Serviço Personalizado</h3>
+            <form onsubmit="adicionarServicoPersonalizado(event)" class="space-y-4 mt-4">
+                <input type="text" id="pNome" required placeholder="Nome do Serviço" class="w-full p-3 bg-gray-50 border rounded-xl outline-none focus:ring-2 focus:ring-red-500">
+                <div class="grid grid-cols-2 gap-4">
+                    <input type="text" id="pValor" required placeholder="Valor (R$)" class="w-full p-3 bg-gray-50 border rounded-xl outline-none focus:ring-2 focus:ring-red-500" oninput="mascaraMoeda(this)">
+                    <input type="number" id="pQtd" value="1" min="1" placeholder="Qtd" class="w-full p-3 bg-gray-50 border rounded-xl outline-none focus:ring-2 focus:ring-red-500">
+                </div>
+                <div class="flex gap-3 pt-2">
+                    <button type="button" onclick="fecharModalPersonalizado()" class="flex-1 py-3 rounded-xl bg-gray-100 font-bold hover:bg-gray-200">Cancelar</button>
+                    <button type="submit" class="flex-1 py-3 rounded-xl bg-primary-gradient text-white font-bold shadow-md">Adicionar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="sticky-header px-4 py-3 shadow-sm flex justify-between items-center">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-primary-gradient rounded-lg flex items-center justify-center text-white font-bold text-lg shadow-md">VL</div>
+            <div class="leading-tight"><h1 class="text-sm font-bold text-gray-900">VITOR LIMA</h1><p class="text-xs text-red-600 font-medium">Estética Automotiva</p></div>
+        </div>
+        <button onclick="toggleCarrinho(true)" class="relative w-12 h-12 bg-gray-50 rounded-full flex items-center justify-center border border-gray-200 no-select hover:bg-red-50">
+            <i class="fas fa-shopping-cart text-lg"></i>
+            <span id="floatingBadge" class="absolute -top-1 -right-1 w-6 h-6 bg-red-600 text-white text-xs font-bold rounded-full flex items-center justify-center border-2 border-white hidden">0</span>
+        </button>
+    </header>
+
+    <main class="container mx-auto px-4 py-6 space-y-8 max-w-6xl">
+        
+        <!-- Dados do Cliente -->
+        <section class="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-gray-100">
+            <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center"><i class="fas fa-user-edit mr-2 text-red-500"></i> Dados do Cliente</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <input type="text" id="cNome" placeholder="Nome do Cliente" class="p-3 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-red-500">
+                <input type="text" id="cVeiculo" placeholder="Veículo (Ex: Honda Civic 2020)" class="p-3 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-red-500">
+                <input type="text" id="cPlaca" placeholder="Placa" 
+                    class="p-3 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-red-500 uppercase-input"
+                    oninput="formatarPlaca(this)"
+                    maxlength="7">
+                <input type="tel" id="cTel" placeholder="Telefone (DDD) e número" 
+                    class="p-3 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-red-500"
+                    oninput="formatarTelefone(this)">
+            </div>
+        </section>
+
+        <!-- Seletor -->
+        <section>
+            <div class="flex overflow-x-auto pb-2 space-x-3 no-scrollbar sm:justify-center">
+                <button onclick="setTipo('carro')" id="btnTipoCarro" class="tipo-btn active flex-shrink-0 px-6 py-3 rounded-full border-2 font-bold text-sm transition-all flex items-center gap-2 bg-red-600 border-red-600 text-white shadow-lg shadow-red-200"><i class="fas fa-car"></i> Carros</button>
+                <button onclick="setTipo('moto')" id="btnTipoMoto" class="tipo-btn flex-shrink-0 px-6 py-3 rounded-full border-2 border-gray-200 text-gray-500 font-bold text-sm transition-all hover:bg-gray-50 flex items-center gap-2"><i class="fas fa-motorcycle"></i> Motos</button>
+                <button onclick="setTipo('outros')" id="btnTipoOutros" class="tipo-btn flex-shrink-0 px-6 py-3 rounded-full border-2 border-gray-200 text-gray-500 font-bold text-sm transition-all hover:bg-gray-50 flex items-center gap-2"><i class="fas fa-tools"></i> Outros</button>
+            </div>
+            <div id="subCategoriaContainer" class="mt-4 flex justify-center"></div>
+        </section>
+
+        <!-- Área de Serviços -->
+        <div id="areaServicos" class="space-y-6"></div>
+
+        <button onclick="document.getElementById('modalPersonalizado').classList.remove('hidden')" class="w-full py-4 border-2 border-dashed border-gray-300 rounded-2xl text-gray-500 font-bold hover:border-red-400 hover:text-red-500 transition-colors flex items-center justify-center gap-2">
+            <i class="fas fa-plus-circle"></i> Adicionar Serviço Personalizado
+        </button>
+
+    </main>
+
+    <footer class="mt-12 py-8 text-center text-gray-400 text-sm"><p>© 2025 Vitor Lima Estética Automotiva</p></footer>
+
+    <script>
+        // --- CONFIGURAÇÃO ---
+        const LOGO_FILE = './src/logo.png'; // Alterado para caminho relativo
+        let isGeneratingPDF = false;
+
+        // --- ESTADO ---
+        const state = {
+            tipo: 'carro',
+            tamanho: 'pequeno',
+            carrinho: [],
+            tempItem: null,
+            config: {
+                carro: { pequeno: { label: 'Pequeno/Médio', mult: 1.0 }, grande: { label: 'SUV/Grande', mult: 1.2 } },
+                moto: { pequeno: { label: 'Pequena (Até 150cc)', mult: 1.0 }, media: { label: 'Média (150-300cc)', mult: 1.1 }, grande: { label: 'Grande (>300cc)', mult: 1.2 } }
+            },
+            database: {
+                carro: [
+                    { id: 1, nome: 'Lavagem Start', desc: 'Limpeza externa completa, rodas e caixas. Aspiração interna básica.', base: 80 },
+                    { id: 2, nome: 'Lavagem Premium', desc: 'Start + Cera líquida, limpeza de forros e pretinho nos pneus.', base: 120 },
+                    { id: 3, nome: 'Polimento Técnico', desc: 'Correção de pintura nível 1 (remoção de riscos).', base: 350 },
+                    { id: 4, nome: 'Lavagem Motor', desc: 'Limpeza e desengorduramento do motor com vapor.', base: 60 }
+                ],
+                moto: [
+                    { id: 5, nome: 'Lavagem Start', desc: 'Limpeza externa, corrente, pinha e pneus. Lubrificação.', base: 50 },
+                    { id: 6, nome: 'Lavagem Premium', desc: 'Start + Desmontagem parcial, cera e verniz no motor.', base: 90 },
+                    { id: 7, nome: 'Polimento Escapamento', desc: 'Restauração de brilho em escapamentos.', base: 150 }
+                ],
+                adicionais: [
+                    { id: 101, nome: 'Revitalização Plásticos', desc: 'Acabamento para plásticos envelhecidos.', preco: 40 },
+                    { id: 102, nome: 'Cristalização Pára-brisa', desc: 'Proteção hidrofóbica.', preco: 100 },
+                    { id: 103, nome: 'Encerramento (Cera)', desc: 'Proteção extra de brilho.', preco: 30 },
+                    { id: 104, nome: 'Limpeza de Couro', desc: 'Higienização e hidratação profunda.', preco: 150 },
+                    { id: 105, nome: 'Higienização Ar-Condicionado', desc: 'Limpeza de tubulação e bactericida.', preco: 80 }
+                ]
+            }
+        };
+
+        // --- UTILS DE MÁSCARA ---
+        function mascaraMoeda(input) {
+            let valor = input.value.replace(/\D/g, "");
+            if (valor.length === 0) {
+                input.value = "";
+                document.getElementById('modalAddValorRaw').value = 0;
+                return;
+            }
+            while (valor.length < 3) { valor = "0" + valor; }
+            let parteInteira = valor.substring(0, valor.length - 2);
+            let parteDecimal = valor.substring(valor.length - 2);
+            parteInteira = parseInt(parteInteira).toLocaleString('pt-BR');
+            input.value = `${parteInteira},${parteDecimal}`;
+            document.getElementById('modalAddValorRaw').value = parseFloat(`${parteInteira.replace(/\./g, '')}.${parteDecimal}`);
+        }
+
+        // --- FORMATADOR DE PLACA (somente maiúsculas) ---
+        function formatarPlaca(input) {
+            // Remove tudo que não é letra ou número e converte para maiúsculas
+            let valor = input.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+            
+            // Limita a 7 caracteres (padrão brasileiro)
+            if (valor.length > 7) {
+                valor = valor.substring(0, 7);
+            }
+            
+            input.value = valor;
+        }
+
+        // --- FORMATADOR DE TELEFONE ---
+        function formatarTelefone(input) {
+            let valor = input.value.replace(/\D/g, '');
+            
+            if (valor.length === 0) return '';
+            
+            // Formato: (99) 99999-9999
+            if (valor.length <= 10) {
+                // Telefone fixo
+                if (valor.length <= 2) {
+                    valor = '(' + valor;
+                } else if (valor.length <= 6) {
+                    valor = '(' + valor.substring(0, 2) + ') ' + valor.substring(2);
+                } else {
+                    valor = '(' + valor.substring(0, 2) + ') ' + valor.substring(2, 6) + '-' + valor.substring(6, 10);
+                }
+            } else {
+                // Celular
+                valor = '(' + valor.substring(0, 2) + ') ' + valor.substring(2, 7) + '-' + valor.substring(7, 11);
+            }
+            
+            input.value = valor;
+        }
+
+        // --- NORMALIZAR PLACA PARA PDF (maiúscula sem formatação) ---
+        function normalizarPlaca(placa) {
+            if (!placa) return '-';
+            // Remove tudo que não é letra/número, converte para maiúscula
+            let placaNormalizada = placa.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+            
+            return placaNormalizada || '-';
+        }
+
+        // --- LÓGICA DE ESTADO ---
+        function getPreco(itemDB, isPrincipal) {
+            if (!isPrincipal) return itemDB.preco || 0;
+            const conf = state.config[state.tipo][state.tamanho];
+            return conf ? itemDB.base * conf.mult : itemDB.base;
+        }
+
+        function setTipo(tipo) {
+            state.tipo = tipo;
+            state.tamanho = tipo === 'outros' ? null : 'pequeno';
+            renderTipoButtons();
+            renderTamanhoButtons();
+            renderServicos();
+        }
+
+        function setTamanho(tam) {
+            state.tamanho = tam;
+            renderTamanhoButtons();
+            renderServicos();
+        }
+
+        // --- MODAL DE ADIÇÃO RÁPIDA ---
+        function abrirModalAdicionar(idItem, isPrincipal) {
+            let itemDB = null;
+            let lista = isPrincipal ? state.database[state.tipo] : state.database.adicionais;
+            itemDB = lista.find(i => i.id === idItem);
+            if (!itemDB) return;
+
+            state.tempItem = {
+                ...itemDB,
+                isPrincipal: isPrincipal,
+                categoria: isPrincipal ? (state.tipo === 'carro' ? 'Carro' : 'Moto') : 'Adicional'
+            };
+
+            document.getElementById('modalAddTitulo').innerText = itemDB.nome;
+            document.getElementById('modalAddQtd').value = 1;
+            const precoBase = getPreco(itemDB, isPrincipal);
+            const valorFormatado = precoBase.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace('.', ',');
+            document.getElementById('modalAddValor').value = valorFormatado;
+            document.getElementById('modalAddValorRaw').value = precoBase;
+
+            document.getElementById('modalAdicionarRapido').classList.remove('hidden');
+        }
+
+        function ajustarQtdModal(delta) {
+            const input = document.getElementById('modalAddQtd');
+            let val = parseInt(input.value) + delta;
+            if (val < 1) val = 1;
+            input.value = val;
+        }
+
+        function fecharModalAdicionar() {
+            document.getElementById('modalAdicionarRapido').classList.add('hidden');
+            state.tempItem = null;
+        }
+
+        function confirmarAdicionar(e) {
+            e.preventDefault();
+            const qtd = parseInt(document.getElementById('modalAddQtd').value);
+            const preco = parseFloat(document.getElementById('modalAddValorRaw').value) || 0;
+
+            const existente = state.carrinho.find(i => i.id === state.tempItem.id && i.precoUnit === preco);
+            
+            if (existente) {
+                existente.qtd += qtd;
+            } else {
+                state.carrinho.push({
+                    id: state.tempItem.isCustom ? Date.now() : state.tempItem.id, 
+                    nome: state.tempItem.nome,
+                    precoUnit: preco,
+                    qtd: qtd,
+                    isCustom: false,
+                    categoria: state.tempItem.categoria
+                });
+            }
+            fecharModalAdicionar();
+            renderCarrinho();
+            
+            const badge = document.getElementById('floatingBadge');
+            badge.classList.add('pulse-badge');
+            setTimeout(() => badge.classList.remove('pulse-badge'), 500);
+            showToast("Adicionado ao carrinho!");
+        }
+
+        // --- MODAL PERSONALIZADO ---
+        function adicionarServicoPersonalizado(e) {
+            e.preventDefault();
+            const nome = document.getElementById('pNome').value;
+            const valRaw = document.getElementById('pValor').value;
+            const preco = parseFloat(valRaw.replace(/\./g, '').replace(',', '.')) || 0;
+            const qtd = parseInt(document.getElementById('pQtd').value) || 1;
+
+            state.carrinho.push({
+                id: Date.now(),
+                nome: nome,
+                precoUnit: preco,
+                qtd: qtd,
+                isCustom: true,
+                categoria: 'Personalizado'
+            });
+
+            document.getElementById('modalPersonalizado').classList.add('hidden');
+            e.target.reset();
+            renderCarrinho();
+            showToast("Serviço personalizado adicionado!");
+        }
+        function fecharModalPersonalizado() {
+            document.getElementById('modalPersonalizado').classList.add('hidden');
+        }
+
+        // --- CARRINHO ---
+        function mudarQtd(index, delta) {
+            const item = state.carrinho[index];
+            item.qtd += delta;
+            if (item.qtd <= 0) state.carrinho.splice(index, 1);
+            renderCarrinho();
+        }
+
+        function limparCarrinho() {
+            if(state.carrinho.length === 0) return;
+            if(confirm("Limpar carrinho?")) {
+                state.carrinho = [];
+                document.getElementById('inputDesconto').value = 0;
+                renderCarrinho();
+            }
+        }
+
+        // --- RENDERIZAÇÃO ---
+        function renderTipoButtons() {
+            ['carro', 'moto', 'outros'].forEach(t => {
+                const btn = document.getElementById(`btnTipo${t.charAt(0).toUpperCase() + t.slice(1)}`);
+                if (state.tipo === t) {
+                    btn.className = "tipo-btn active flex-shrink-0 px-6 py-3 rounded-full border-2 font-bold text-sm transition-all flex items-center gap-2 bg-red-600 border-red-600 text-white shadow-lg shadow-red-200 transform scale-105";
+                } else {
+                    btn.className = "tipo-btn flex-shrink-0 px-6 py-3 rounded-full border-2 border-gray-200 text-gray-500 font-bold text-sm transition-all hover:bg-gray-50 flex items-center gap-2";
+                }
+            });
+        }
+
+        function renderTamanhoButtons() {
+            const container = document.getElementById('subCategoriaContainer');
+            container.innerHTML = '';
+            if (state.tipo === 'outros') return;
+
+            const div = document.createElement('div');
+            div.className = "inline-flex bg-gray-100 p-1 rounded-xl";
+            const tamanhos = state.config[state.tipo];
+            Object.keys(tamanhos).forEach(key => {
+                const btn = document.createElement('button');
+                btn.onclick = () => setTamanho(key);
+                const label = tamanhos[key].label;
+                const isActive = state.tamanho === key;
+                btn.className = `px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all ${isActive ? 'bg-white text-red-600 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`;
+                btn.innerText = label;
+                div.appendChild(btn);
+            });
+            container.appendChild(div);
+        }
+
+        function renderServicos() {
+            const container = document.getElementById('areaServicos');
+            container.innerHTML = '';
+            if (state.database[state.tipo]) {
+                const section = document.createElement('div');
+                section.className = "fade-in";
+                section.innerHTML = `<h3 class="text-lg font-bold text-gray-800 mb-4 ml-1 border-l-4 border-red-500 pl-3">Serviços para ${state.tipo.charAt(0).toUpperCase() + state.tipo.slice(1)}</h3>`;
+                const grid = document.createElement('div');
+                grid.className = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4";
+                state.database[state.tipo].forEach(item => grid.appendChild(createCard(item, true)));
+                section.appendChild(grid);
+                container.appendChild(section);
+            }
+            const secAdd = document.createElement('div');
+            secAdd.className = "fade-in";
+            secAdd.innerHTML = `<h3 class="text-lg font-bold text-gray-800 mb-4 ml-1 border-l-4 border-red-500 pl-3">Serviços Adicionais</h3>`;
+            const gridAdd = document.createElement('div');
+            gridAdd.className = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4";
+            state.database.adicionais.forEach(item => gridAdd.appendChild(createCard(item, false)));
+            secAdd.appendChild(gridAdd);
+            container.appendChild(secAdd);
+        }
+
+        function createCard(item, isPrincipal) {
+            const div = document.createElement('div');
+            div.className = "service-card bg-white p-4 rounded-2xl border border-gray-100 shadow-sm flex flex-col h-full relative";
+            const preco = getPreco(item, isPrincipal);
+            div.innerHTML = `
+                <div class="flex-1 mb-4"><h4 class="font-bold text-gray-800 text-lg leading-tight mb-2">${item.nome}</h4><p class="text-gray-500 text-sm leading-relaxed">${item.desc}</p></div>
+                <div class="flex items-center justify-between mt-auto pt-4 border-t border-gray-50">
+                    <span class="font-bold text-lg text-red-600">${formatMoney(preco)}</span>
+                    <button id="btn-${item.id}" class="w-10 h-10 sm:w-auto sm:h-auto sm:px-4 bg-red-50 text-red-600 rounded-xl hover:bg-red-600 hover:text-white transition-colors font-bold text-sm flex items-center justify-center btn-action"><i class="fas fa-plus"></i><span class="hidden sm:inline ml-2">Add</span></button>
+                </div>
+            `;
+            div.querySelector(`#btn-${item.id}`).onclick = () => abrirModalAdicionar(item.id, isPrincipal);
+            return div;
+        }
+
+        function renderCarrinho() {
+            const container = document.getElementById('listaItensCarrinho');
+            const emptyState = document.getElementById('carrinhoVazioState');
+            const badge = document.getElementById('floatingBadge');
+            
+            let totalQtd = 0, subtotal = 0;
+            state.carrinho.forEach(item => { totalQtd += item.qtd; subtotal += (item.precoUnit * item.qtd); });
+            const desc = parseFloat(document.getElementById('inputDesconto').value) || 0;
+            const total = Math.max(0, subtotal - desc);
+
+            badge.innerText = totalQtd;
+            document.getElementById('carrinhoCountBadge').innerText = totalQtd;
+            document.getElementById('carrinhoTotalHeader').innerText = formatMoney(subtotal);
+            document.getElementById('labelSubtotal').innerText = formatMoney(subtotal);
+            document.getElementById('labelTotalFinal').innerText = formatMoney(total);
+
+            container.innerHTML = '';
+            if (totalQtd > 0) {
+                badge.classList.remove('hidden');
+                state.carrinho.forEach((item, index) => {
+                    const div = document.createElement('div');
+                    div.className = "bg-white p-4 rounded-2xl border border-gray-100 shadow-sm mb-3 flex flex-col pop-in";
+                    div.innerHTML = `
+                        <div class="flex justify-between items-start mb-2">
+                            <div class="flex-1 pr-2"><h4 class="font-bold text-gray-800 leading-tight">${item.nome}</h4><p class="text-xs text-gray-400 mt-1">${item.categoria}</p></div>
+                            <button onclick="state.carrinho.splice(${index}, 1); renderCarrinho()" class="text-gray-300 hover:text-red-500 p-1"><i class="fas fa-trash"></i></button>
+                        </div>
+                        <div class="flex justify-between items-center mt-2">
+                            <div class="flex items-center bg-gray-50 rounded-lg p-1">
+                                <button onclick="mudarQtd(${index}, -1)" class="w-8 h-8 rounded-md bg-white shadow-sm text-gray-600 hover:text-red-600 font-bold flex items-center justify-center">-</button>
+                                <span class="mx-3 font-bold text-gray-800 w-4 text-center">${item.qtd}</span>
+                                <button onclick="mudarQtd(${index}, 1)" class="w-8 h-8 rounded-md bg-red-50 text-red-600 hover:bg-red-100 font-bold flex items-center justify-center">+</button>
+                            </div>
+                            <span class="font-bold text-gray-900">${formatMoney(item.precoUnit * item.qtd)}</span>
+                        </div>
+                    `;
+                    container.appendChild(div);
+                });
+            } else {
+                container.appendChild(emptyState);
+                badge.classList.add('hidden');
+            }
+        }
+
+        function toggleCarrinho(abrir) {
+            const sidebar = document.getElementById('carrinhoSidebar');
+            const overlay = document.getElementById('overlayCarrinho');
+            const isOpen = !sidebar.classList.contains('translate-x-full');
+            
+            if (abrir === true || (!isOpen && abrir !== false)) {
+                sidebar.classList.remove('translate-x-full');
+                overlay.classList.remove('hidden');
+                requestAnimationFrame(() => overlay.classList.remove('opacity-0'));
+                document.body.style.overflow = 'hidden';
+            } else {
+                sidebar.classList.add('translate-x-full');
+                overlay.classList.add('opacity-0');
+                setTimeout(() => overlay.classList.add('hidden'), 300);
+                document.body.style.overflow = '';
+            }
+        }
+
+        // --- UTILS ---
+        function formatMoney(val) { return val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+        
+        function showToast(msg, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `${type === 'error' ? 'bg-red-600' : 'bg-gray-800'} text-white px-6 py-3 rounded-full shadow-xl flex items-center gap-3 transform translate-y-[-20px] opacity-0 transition-all duration-300 pointer-events-auto`;
+            toast.innerHTML = `<i class="fas ${type === 'error' ? 'fa-exclamation-circle' : 'fa-check-circle'}"></i> <span class="font-medium text-sm">${msg}</span>`;
+            container.appendChild(toast);
+            requestAnimationFrame(() => toast.classList.remove('translate-y-[-20px]', 'opacity-0'));
+            setTimeout(() => { toast.classList.add('opacity-0', 'translate-y-[-20px]'); setTimeout(() => toast.remove(), 300); }, 3000);
+        }
+
+        function fecharModalSucesso() {
+            const m = document.getElementById('modalSucesso');
+            m.classList.add('opacity-0');
+            setTimeout(() => m.classList.add('hidden'), 300);
+        }
+
+        // --- PDF GERAÇÃO (VERSÃO CORRIGIDA) ---
+        function gerarPDF() {
+            if (isGeneratingPDF) return;
+            if (state.carrinho.length === 0) { 
+                showToast("Carrinho vazio!", "error"); 
+                return; 
+            }
+            if (typeof window.jspdf === 'undefined') {
+                alert("Biblioteca PDF não carregada. Tente atualizar a página.");
+                return;
+            }
+
+            isGeneratingPDF = true;
+
+            // 1. PREPARAR DADOS
+            const subtotal = state.carrinho.reduce((a, b) => a + (b.precoUnit * b.qtd), 0);
+            const descVal = parseFloat(document.getElementById('inputDesconto').value) || 0;
+            const total = subtotal - descVal;
+            
+            const dadosNota = {
+                cliente: document.getElementById('cNome').value || "Não informado",
+                veiculo: document.getElementById('cVeiculo').value || "Não informado",
+                placa: normalizarPlaca(document.getElementById('cPlaca').value),
+                tel: document.getElementById('cTel').value || "-",
+                data: new Date().toLocaleDateString('pt-BR'),
+                carrinho: state.carrinho,
+                subtotal: subtotal,
+                desconto: descVal,
+                total: total
+            };
+
+            // 2. CARREGAR LOGO - VERSÃO SIMPLIFICADA
+            const img = new Image();
+            img.crossOrigin = "anonymous";
+            
+            // Usar caminho relativo
+            img.src = './src/logo.png';
+            
+            // Timeout de segurança
+            const timeout = setTimeout(() => {
+                executarCriacaoPDF(null, dadosNota);
+            }, 2000);
+
+            img.onload = () => {
+                clearTimeout(timeout);
+                setTimeout(() => {
+                    executarCriacaoPDF(img, dadosNota);
+                }, 100);
+            };
+            
+            img.onerror = () => {
+                clearTimeout(timeout);
+                console.log("Logo não encontrado, gerando PDF sem logotipo");
+                executarCriacaoPDF(null, dadosNota);
+            };
+        }
+
+        function executarCriacaoPDF(logoImg, dados) {
+            isGeneratingPDF = false; // Libera o bloqueio
+            
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            const pageW = doc.internal.pageSize.getWidth();
+            const pageH = doc.internal.pageSize.getHeight();
+            const margin = 15;
+            
+            // Cores Vitor Lima (Hex to RGB)
+            const corPrimaria = [220, 38, 38]; // #dc2626
+            const corSecundaria = [100, 116, 139]; // #64748b
+            const corTexto = [30, 41, 59]; // #1e293b
+
+            let y = 10;
+
+            // --- CABEÇALHO ---
+            doc.setFillColor(...corPrimaria);
+            doc.rect(0, 0, pageW, 35, 'F');
+
+            // Tentativa de adicionar logo
+            if (logoImg) {
+                try {
+                    // Tamanho ajustado para o logo
+                    const logoWidth = 25;
+                    const logoHeight = 25;
+                    const logoX = margin;
+                    const logoY = 5;
+                    
+                    doc.addImage(logoImg, 'PNG', logoX, logoY, logoWidth, logoHeight);
+                    
+                    doc.setTextColor(255, 255, 255);
+                    doc.setFont("helvetica", "bold");
+                    doc.setFontSize(20);
+                    doc.text("VITOR LIMA", logoX + logoWidth + 10, 20);
+                    doc.setFont("helvetica", "normal");
+                    doc.setFontSize(10);
+                    doc.text("Estética Automotiva", logoX + logoWidth + 10, 26);
+                } catch (e) {
+                    console.log("Erro ao adicionar logo:", e);
+                    // Fallback: apenas texto
+                    doc.setTextColor(255, 255, 255);
+                    doc.setFont("helvetica", "bold");
+                    doc.setFontSize(22);
+                    doc.text("VITOR LIMA", pageW / 2, 20, { align: "center" });
+                    doc.setFont("helvetica", "normal");
+                    doc.setFontSize(12);
+                    doc.text("Estética Automotiva", pageW / 2, 26, { align: "center" });
+                }
+            } else {
+                doc.setTextColor(255, 255, 255);
+                doc.setFont("helvetica", "bold");
+                doc.setFontSize(22);
+                doc.text("VITOR LIMA", pageW / 2, 20, { align: "center" });
+                doc.setFont("helvetica", "normal");
+                doc.setFontSize(12);
+                doc.text("Estética Automotiva", pageW / 2, 26, { align: "center" });
+            }
+
+            y = 45;
+
+            // --- CLIENTE ---
+            doc.setTextColor(...corPrimaria);
+            doc.setFontSize(14);
+            doc.setFont("helvetica", "bold");
+            doc.text("DADOS DO CLIENTE", margin, y);
+            y += 8;
+            
+            doc.setTextColor(...corTexto);
+            doc.setFontSize(10);
+            doc.text(`Cliente: ${dados.cliente}`, margin, y); y += 6;
+            doc.text(`Veículo: ${dados.veiculo}`, margin, y); y += 6;
+            doc.text(`Placa: ${dados.placa} | Tel: ${dados.tel}`, margin, y); y += 6;
+            doc.text(`Data: ${dados.data}`, margin, y);
+            y += 10;
+
+            // --- TABELA ---
+            doc.setDrawColor(...corPrimaria);
+            doc.setLineWidth(0.5);
+            doc.line(margin, y, pageW - margin, y);
+            y += 8;
+
+            doc.setTextColor(...corPrimaria);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(14);
+            doc.text("SERVIÇOS REALIZADOS", margin, y);
+            y += 8;
+
+            // Cabeçalho Tabela
+            doc.setFontSize(10);
+            doc.setTextColor(255, 255, 255);
+            doc.setFillColor(...corPrimaria);
+            doc.rect(margin, y - 4, 15, 8, 'F');
+            doc.text("Qtd", margin + 7.5, y + 1, { align: 'center' });
+            
+            doc.rect(margin + 15, y - 4, 110, 8, 'F');
+            doc.text("Descrição", margin + 15 + 2, y + 1);
+            
+            doc.rect(margin + 125, y - 4, 30, 8, 'F');
+            doc.text("V. Unit", margin + 125 + 15, y + 1, { align: 'center' });
+            
+            doc.rect(margin + 155, y - 4, pageW - margin - 155, 8, 'F');
+            doc.text("Total", pageW - margin - 10, y + 1, { align: 'right' });
+            
+            y += 8;
+
+            // Linhas Tabela
+            doc.setFillColor(245, 245, 245);
+            doc.setTextColor(...corTexto);
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(10);
+
+            dados.carrinho.forEach((item, i) => {
+                if (y > pageH - 40) {
+                    doc.addPage();
+                    y = 20;
+                    doc.setFillColor(...corPrimaria);
+                    doc.setTextColor(255, 255, 255);
+                    doc.setFont("helvetica", "bold");
+                    doc.rect(margin, y - 4, 15, 8, 'F'); doc.text("Qtd", margin + 7.5, y + 1, { align: 'center' });
+                    doc.rect(margin + 15, y - 4, 110, 8, 'F'); doc.text("Descrição", margin + 15 + 2, y + 1);
+                    doc.rect(margin + 125, y - 4, 30, 8, 'F'); doc.text("V. Unit", margin + 125 + 15, y + 1, { align: 'center' });
+                    doc.rect(margin + 155, y - 4, pageW - margin - 155, 8, 'F'); doc.text("Total", pageW - margin - 10, y + 1, { align: 'right' });
+                    y += 8;
+                    doc.setFillColor(245, 245, 245);
+                    doc.setTextColor(...corTexto);
+                    doc.setFont("helvetica", "normal");
+                }
+
+                if (i % 2 === 0) {
+                    doc.rect(margin, y - 3, pageW - (margin * 2), 8, 'F');
+                }
+
+                doc.text(item.qtd.toString(), margin + 7.5, y + 1, { align: 'center' });
+                
+                const nomeSplit = doc.splitTextToSize(item.nome, 100);
+                doc.text(nomeSplit, margin + 17, y + 1);
+                const linhaExtra = nomeSplit.length > 1 ? (nomeSplit.length - 1) * 5 : 0;
+
+                doc.text(formatMoney(item.precoUnit), margin + 125 + 15, y + 1, { align: 'center' });
+                doc.text(formatMoney(item.precoUnit * item.qtd), pageW - margin - 10, y + 1, { align: 'right' });
+                
+                y += 8 + linhaExtra;
+            });
+
+            y += 10;
+
+            // --- TOTAIS ---
+            doc.setDrawColor(...corSecundaria);
+            doc.setLineWidth(0.2);
+            doc.line(margin, y, pageW - margin, y);
+            y += 10;
+
+            doc.setFillColor(248, 250, 252);
+            doc.roundedRect(margin, y, pageW - (margin * 2), 25, 2, 2, 'F');
+
+            doc.setFontSize(10);
+            doc.setTextColor(...corSecundaria);
+            doc.text("Subtotal", margin + 10, y + 10);
+            doc.setFont("helvetica", "bold");
+            doc.text(formatMoney(dados.subtotal), pageW - margin - 10, y + 10, { align: 'right' });
+
+            doc.setFont("helvetica", "normal");
+            doc.text("Desconto", margin + 10, y + 18);
+            doc.setTextColor(...corPrimaria);
+            doc.text(`- ${formatMoney(dados.desconto)}`, pageW - margin - 10, y + 18, { align: 'right' });
+
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(12);
+            doc.setTextColor(...corTexto);
+            doc.text("TOTAL:", margin + 10, y + 26);
+            doc.setTextColor(...corPrimaria);
+            doc.setFontSize(16);
+            doc.text(formatMoney(dados.total), pageW - margin - 10, y + 26, { align: 'right' });
+
+            // RODAPÉ
+            doc.setFontSize(8);
+            doc.setTextColor(...corSecundaria);
+            doc.text("© 2025 Vitor Lima Estética Automotiva", pageW / 2, pageH - 10, { align: "center" });
+
+            // Salvar e Feedback
+            const nomeClienteLimpo = dados.cliente.replace(/\s+/g, '_').replace(/[^\w]/g, '');
+            doc.save(`Nota_${nomeClienteLimpo || 'Servico'}_${Date.now()}.pdf`);
+            
+            const modal = document.getElementById('modalSucesso');
+            modal.classList.remove('hidden');
+            requestAnimationFrame(() => modal.classList.remove('opacity-0'));
+            toggleCarrinho(false);
+        }
+
+        // Inicializa
+        window.onload = function() {
+            renderTipoButtons();
+            renderTamanhoButtons();
+            renderServicos();
+            renderCarrinho();
+            
+            // Aplica uppercase ao campo placa existente
+            const placaInput = document.getElementById('cPlaca');
+            if (placaInput.value) {
+                placaInput.value = placaInput.value.toUpperCase();
+            }
+            
+            // Previne que o usuário digite minúsculas
+            placaInput.addEventListener('input', function() {
+                this.value = this.value.toUpperCase();
+            });
+        };
+    </script>
+</body>
+</html>
